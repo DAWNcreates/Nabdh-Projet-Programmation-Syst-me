@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WatchDog++ Health · Surveillance Patient Distribuée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,0..100;1,9..144,300..900,0..100&family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@300..700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg-deep:#06030d; --bg:#0d0818; --bg-elev:#15102a; --card:#1a1335;
+    --border:#2a1f4a; --border-hi:#3a2d65;
+    --text:#f3eefb; --text-dim:#b6a8d6; --text-mute:#7a6da3;
+    --violet:#a855f7; --violet-bright:#c084fc; --violet-deep:#7c3aed;
+    --magenta:#e879f9; --cyan:#67e8f9; --green:#4ade80;
+    --pink:#f472b6; --red:#f87171; --amber:#fbbf24;
+    --serif:'Fraunces',serif;
+    --sans:'Bricolage Grotesque',system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --nav-h:72px;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg-deep); color:var(--text);
+    font-family:var(--sans); font-weight:400; line-height:1.6;
+    overflow-x:hidden; min-height:100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(168,85,247,.15), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 50%, rgba(124,58,237,.08), transparent 60%);
+  }
+  body::before{
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:1;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='.4'/></svg>");
+    opacity:.05; mix-blend-mode:overlay;
+  }
+  ::selection{background:var(--violet); color:#fff}
+
+  /* ──────────── NAV WITH TABS ──────────── */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    height:var(--nav-h);
+    display:flex; align-items:center; gap:2.5rem;
+    padding:0 2.5rem;
+    background:rgba(13,8,24,.78); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border);
+  }
+  .logo{display:flex;align-items:center;gap:.6rem;font-family:var(--serif);font-weight:500;font-size:1.15rem;letter-spacing:.01em;flex-shrink:0}
+  .logo-mark{
+    width:28px;height:28px;border:1.5px solid var(--violet-bright);border-radius:50%;
+    display:grid;place-items:center;position:relative;
+  }
+  .logo-mark::after{
+    content:''; width:8px;height:8px; border-radius:50%; background:var(--violet-bright);
+    box-shadow:0 0 12px var(--violet-bright);
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  .logo span{color:var(--violet-bright)}
+
+  .tabs{
+    display:flex; gap:.2rem; list-style:none;
+    flex:1; overflow-x:auto; scrollbar-width:none;
+    height:100%;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tab-link{
+    background:none; border:none; cursor:pointer;
+    color:var(--text-dim);
+    font-family:var(--sans); font-size:.9rem; font-weight:500;
+    padding:0 1.1rem; height:100%;
+    display:flex; align-items:center; gap:.55rem;
+    position:relative; letter-spacing:.01em;
+    transition:color .25s ease;
+    white-space:nowrap;
+  }
+  .tab-link::after{
+    content:''; position:absolute; left:.8rem; right:.8rem; bottom:-1px;
+    height:2px; background:var(--violet-bright);
+    transform:scaleX(0); transform-origin:center;
+    transition:transform .35s cubic-bezier(.4,0,.2,1);
+    box-shadow:0 0 10px var(--violet-bright);
+  }
+  .tab-link:hover{color:var(--text)}
+  .tab-link.active{color:var(--violet-bright)}
+  .tab-link.active::after{transform:scaleX(1)}
+  .tab-num{
+    font-family:var(--mono); font-size:.7rem; font-weight:400;
+    color:var(--text-mute); transition:color .25s;
+  }
+  .tab-link.active .tab-num{color:var(--violet)}
+
+  .nav-status{
+    display:flex; align-items:center; gap:.5rem;
+    font-family:var(--mono); font-size:.7rem; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--text-mute); flex-shrink:0;
+  }
+  .nav-status::before{
+    content:''; width:7px;height:7px; border-radius:50%; background:var(--green);
+    box-shadow:0 0 8px var(--green); animation:pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.85)}}
+
+  @media (max-width:980px){
+    nav{flex-wrap:wrap; height:auto; padding:.7rem 1.2rem; gap:1rem}
+    .nav-status{display:none}
+    .tabs{order:3; width:100%; padding-bottom:.3rem}
+    :root{--nav-h:108px}
+  }
+
+  /* ──────────── MAIN / TAB PANES ──────────── */
+  main{padding-top:var(--nav-h); position:relative; z-index:2}
+  .tab-pane{display:none; animation:tabIn .55s cubic-bezier(.2,.7,.3,1.1)}
+  .tab-pane.active{display:block}
+  @keyframes tabIn{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+
+  /* ──────────── ACCUEIL ──────────── */
+  .hero{
+    position:relative; min-height:calc(100vh - var(--nav-h));
+    padding:5rem 2.5rem 4rem;
+    display:flex; flex-direction:column; justify-content:center;
+    overflow:hidden;
+  }
+  .ecg-track{
+    position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
+    height:240px; opacity:.5; pointer-events:none;
+  }
+  .ecg-track svg{width:200%;height:100%; animation:scroll-ecg 8s linear infinite}
+  .ecg-track path{
+    stroke:var(--cyan); stroke-width:1.6; fill:none;
+    filter:drop-shadow(0 0 6px rgba(103,232,249,.7)) drop-shadow(0 0 14px rgba(103,232,249,.3));
+  }
+  @keyframes scroll-ecg{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  .hero-inner{position:relative; z-index:2; max-width:1240px; margin:0 auto; width:100%}
+  .badge-pill{
+    display:inline-flex; align-items:center; gap:.55rem;
+    padding:.45rem .9rem; border:1px solid var(--border-hi); border-radius:999px;
+    background:rgba(26,19,53,.6); backdrop-filter:blur(8px);
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--text-dim);
+  }
+  .badge-pill::before{
+    content:''; width:6px;height:6px;border-radius:50%; background:var(--green);
+    box-shadow:0 0 8px var(--green); animation:pulse 1.4s ease-in-out infinite;
+  }
+  h1.title{
+    font-family:var(--serif); font-weight:300; font-variation-settings:"SOFT" 50;
+    font-size:clamp(3rem, 8.5vw, 7rem); line-height:.95; letter-spacing:-.04em;
+    margin:1.4rem 0 1rem;
+  }
+  h1.title em{font-style:italic; font-weight:400; color:var(--violet-bright); font-variation-settings:"SOFT" 100}
+  .tagline{
+    font-size:clamp(1.05rem,1.4vw,1.25rem); color:var(--text-dim); max-width:620px;
+    line-height:1.55;
+  }
+  .tagline strong{color:var(--text); font-weight:500}
+
+  .hero-actions{display:flex; gap:.8rem; margin-top:2.4rem; flex-wrap:wrap}
+  .btn{
+    border:none; cursor:pointer; font-family:var(--sans); font-size:.9rem; font-weight:500;
+    padding:.85rem 1.5rem; border-radius:10px;
+    transition:all .25s;
+    display:inline-flex; align-items:center; gap:.5rem;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg, var(--violet-deep), var(--violet));
+    color:#fff; box-shadow:0 4px 24px rgba(168,85,247,.3);
+  }
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:0 6px 30px rgba(168,85,247,.5)}
+  .btn-ghost{background:transparent; color:var(--text-dim); border:1px solid var(--border-hi)}
+  .btn-ghost:hover{border-color:var(--violet); color:var(--text)}
+  .btn .arr{transition:transform .25s}
+  .btn:hover .arr{transform:translateX(3px)}
+
+  .hero-meta{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:1rem; margin-top:3.5rem; max-width:780px;
+  }
+  .meta-card{
+    padding:1.2rem 1.3rem; background:rgba(26,19,53,.5); backdrop-filter:blur(8px);
+    border:1px solid var(--border); border-radius:14px;
+    display:flex; flex-direction:column; gap:.3rem;
+  }
+  .meta-card .num{
+    font-family:var(--serif); font-size:2.4rem; font-weight:400; line-height:1;
+    color:var(--violet-bright);
+  }
+  .meta-card .lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--text-mute)}
+
+  /* ──────────── BLOCK SECTIONS ──────────── */
+  section.block{padding:5rem 2.5rem 6rem; position:relative}
+  .container{max-width:1240px;margin:0 auto}
+  .eyebrow{
+    display:inline-block; font-family:var(--mono); font-size:.72rem;
+    letter-spacing:.22em; text-transform:uppercase; color:var(--violet-bright);
+    padding-bottom:.6rem; border-bottom:1px solid var(--violet-deep);
+    margin-bottom:1.6rem;
+  }
+  h2.section-title{
+    font-family:var(--serif); font-weight:300; font-variation-settings:"SOFT" 30;
+    font-size:clamp(2.2rem,5vw,3.6rem); line-height:1.05; letter-spacing:-.025em;
+    max-width:780px; margin-bottom:1.2rem;
+  }
+  h2.section-title em{color:var(--violet-bright); font-style:italic; font-variation-settings:"SOFT" 100}
+  .section-lead{color:var(--text-dim); max-width:680px; font-size:1.05rem; margin-bottom:3.5rem}
+
+  /* ──────────── ARCHITECTURE DIAGRAM ──────────── */
+  .arch{
+    position:relative; padding:2.5rem; background:var(--bg-elev);
+    border:1px solid var(--border); border-radius:20px; overflow:hidden;
+  }
+  .arch::before{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background-image:linear-gradient(rgba(168,85,247,.04) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(168,85,247,.04) 1px, transparent 1px);
+    background-size:32px 32px;
+  }
+  .arch-svg{width:100%;height:auto;position:relative;z-index:1}
+  .arch-svg .node{fill:var(--card); stroke:var(--border-hi); stroke-width:1.5}
+  .arch-svg .node-server{fill:var(--bg-elev); stroke:var(--violet-bright); stroke-width:2}
+  .arch-svg text{font-family:var(--mono);font-size:11px;fill:var(--text-dim);letter-spacing:.06em}
+  .arch-svg text.lbl{fill:var(--text); font-size:13px; font-weight:500}
+  .arch-svg text.lbl-server{fill:var(--violet-bright)}
+  .arch-svg .link{stroke:var(--violet); stroke-width:1.5; fill:none; opacity:.4}
+  .arch-svg .pulse{fill:var(--cyan); filter:drop-shadow(0 0 4px var(--cyan))}
+  .arch-svg .pulse-1{animation:flow 3s linear infinite}
+  .arch-svg .pulse-2{animation:flow 3s linear infinite .8s}
+  .arch-svg .pulse-3{animation:flow 3s linear infinite 1.6s}
+  @keyframes flow{
+    0%{offset-distance:0%;opacity:0}
+    10%{opacity:1} 90%{opacity:1}
+    100%{offset-distance:100%;opacity:0}
+  }
+  .arch-svg .pipe{stroke:var(--violet-bright); stroke-width:1; stroke-dasharray:3 3; fill:none; opacity:.5}
+
+  /* ──────────── PATIENT CARDS ──────────── */
+  .patient-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1.4rem}
+  .patient-card{
+    position:relative; padding:1.6rem; background:var(--card);
+    border:1px solid var(--border); border-radius:18px;
+    transition:border-color .3s, transform .3s; overflow:hidden;
+  }
+  .patient-card::before{
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, var(--violet-bright), var(--magenta));
+    opacity:.6;
+  }
+  .patient-card.crit{border-color:var(--pink); animation:flash 1.2s ease-in-out infinite}
+  .patient-card.crit::before{background:var(--pink); opacity:1; box-shadow:0 0 12px var(--pink)}
+  @keyframes flash{0%,100%{box-shadow:0 0 0 0 rgba(244,114,182,.3)}50%{box-shadow:0 0 0 8px rgba(244,114,182,0)}}
+  .pc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem}
+  .pc-id{font-family:var(--mono);font-size:.78rem;color:var(--text-mute);letter-spacing:.1em}
+  .pc-status{
+    font-family:var(--mono);font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;
+    padding:.25rem .6rem;border-radius:999px;
+  }
+  .status-ok{background:rgba(74,222,128,.14);color:var(--green); border:1px solid rgba(74,222,128,.3)}
+  .status-crit{background:rgba(244,114,182,.18);color:var(--pink); border:1px solid rgba(244,114,182,.4)}
+  .pc-bpm{
+    font-family:var(--serif); font-weight:300; font-size:4.2rem; line-height:1; letter-spacing:-.04em;
+    color:var(--text); margin-bottom:.3rem;
+  }
+  .pc-bpm-unit{font-family:var(--mono);font-size:.85rem;color:var(--text-mute);margin-left:.5rem}
+  .pc-mini-ecg{height:48px;margin:1rem 0; overflow:hidden}
+  .pc-mini-ecg svg{width:100%; height:100%}
+  .pc-mini-ecg path{stroke:var(--violet-bright);stroke-width:1.5;fill:none;
+    filter:drop-shadow(0 0 4px var(--violet-bright))}
+  .patient-card.crit .pc-mini-ecg path{stroke:var(--pink); filter:drop-shadow(0 0 6px var(--pink))}
+  .pc-meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.72rem;color:var(--text-mute)}
+
+  /* ──────────── CONCEPT CARDS ──────────── */
+  .concepts{display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1.2rem}
+  .concept{
+    padding:1.8rem; background:var(--card); border:1px solid var(--border);
+    border-radius:16px; transition:border-color .3s, transform .3s;
+    display:flex; flex-direction:column; gap:1rem;
+  }
+  .concept:hover{border-color:var(--violet); transform:translateY(-2px)}
+  .concept-icon{
+    width:44px;height:44px; border-radius:12px;
+    background:linear-gradient(135deg, var(--violet-deep), var(--violet));
+    display:grid;place-items:center; color:#fff;
+    font-family:var(--mono);font-weight:600;font-size:.95rem;
+  }
+  .concept h3{font-family:var(--serif);font-weight:400;font-size:1.5rem;letter-spacing:-.01em}
+  .concept p{color:var(--text-dim);font-size:.95rem; flex:1}
+  .concept code.inline{
+    font-family:var(--mono);font-size:.82rem; color:var(--violet-bright);
+    background:rgba(168,85,247,.1); padding:.15rem .45rem; border-radius:5px;
+  }
+  .concept .snippet{
+    font-family:var(--mono);font-size:.78rem; line-height:1.6;
+    background:var(--bg-deep); padding:.9rem 1rem; border-radius:8px;
+    border-left:2px solid var(--violet); color:var(--text-dim);
+    overflow-x:auto;
+  }
+  .concept .snippet .kw{color:var(--magenta)}
+  .concept .snippet .fn{color:var(--cyan)}
+  .concept .snippet .cm{color:var(--text-mute);font-style:italic}
+  .concept .snippet .nm{color:var(--amber)}
+
+  /* ──────────── FLOW DIAGRAM ──────────── */
+  .flow{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-top:2rem}
+  .flow-step{
+    position:relative; padding:1.4rem; background:var(--card);
+    border:1px solid var(--border); border-radius:14px;
+  }
+  .flow-step .step-num{
+    font-family:var(--mono);font-size:.7rem;letter-spacing:.2em;
+    color:var(--violet-bright); margin-bottom:.6rem;
+  }
+  .flow-step h4{font-family:var(--serif);font-weight:400;font-size:1.15rem;margin-bottom:.5rem}
+  .flow-step p{color:var(--text-dim);font-size:.88rem; line-height:1.5}
+
+  /* ──────────── COMMAND BLOCKS ──────────── */
+  .cmd-section{display:flex; flex-direction:column; gap:1.4rem}
+  .cmd-block{background:var(--bg-deep); border:1px solid var(--border); border-radius:12px; overflow:hidden}
+  .cmd-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:.7rem 1.1rem;
+    background:rgba(168,85,247,.06); border-bottom:1px solid var(--border);
+    font-family:var(--mono);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--text-dim);
+  }
+  .cmd-head .dots{display:flex;gap:.4rem}
+  .cmd-head .dots span{width:9px;height:9px;border-radius:50%;background:var(--border-hi)}
+  .cmd-head .dots span:first-child{background:var(--pink)}
+  .cmd-head .dots span:nth-child(2){background:var(--amber)}
+  .cmd-head .dots span:last-child{background:var(--green)}
+  .cmd-body{padding:1.1rem 1.3rem; font-family:var(--mono); font-size:.85rem; line-height:1.7;
+    overflow-x:auto; white-space:pre-wrap}
+  .cmd-body .prompt{color:var(--violet-bright); user-select:none}
+  .cmd-body .out{color:var(--text-mute)}
+  .cmd-body .com{color:var(--green)}
+  .cmd-body .var{color:var(--amber)}
+  .cmd-copy{
+    background:none;border:1px solid var(--border-hi); color:var(--text-dim);
+    padding:.25rem .65rem; border-radius:6px; cursor:pointer;
+    font-family:var(--mono); font-size:.7rem; letter-spacing:.1em;
+    transition:all .2s;
+  }
+  .cmd-copy:hover{border-color:var(--violet); color:var(--violet-bright)}
+  .cmd-copy.copied{background:var(--violet-deep); border-color:var(--violet); color:#fff}
+
+  /* ──────────── LIVE TERMINAL ──────────── */
+  .terminal{background:#04020a; border:1px solid var(--border); border-radius:14px; overflow:hidden}
+  .term-head{
+    display:flex;align-items:center;gap:.8rem;
+    padding:.8rem 1.2rem; border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, rgba(168,85,247,.05), transparent);
+  }
+  .term-head .dots{display:flex;gap:.4rem}
+  .term-head .dots span{width:10px;height:10px;border-radius:50%}
+  .term-head .dots span:nth-child(1){background:#f87171}
+  .term-head .dots span:nth-child(2){background:#fbbf24}
+  .term-head .dots span:nth-child(3){background:#4ade80}
+  .term-title{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);letter-spacing:.08em}
+  .term-live{
+    margin-left:auto; font-family:var(--mono); font-size:.7rem;
+    color:var(--green); display:flex; align-items:center; gap:.4rem;
+  }
+  .term-live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);
+    animation:pulse 1.4s ease-in-out infinite; box-shadow:0 0 6px var(--green)}
+  .term-body{
+    padding:1.3rem 1.5rem; height:480px; overflow-y:auto;
+    font-family:var(--mono); font-size:.82rem; line-height:1.75;
+    color:var(--text-dim);
+    scrollbar-width:thin;scrollbar-color:var(--border-hi) transparent;
+  }
+  .term-body::-webkit-scrollbar{width:6px}
+  .term-body::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px}
+  .log-line{opacity:0; animation:fade-in .3s forwards}
+  @keyframes fade-in{to{opacity:1}}
+  .ts{color:var(--text-mute)}
+  .lvl-info{color:var(--cyan)}
+  .lvl-warn{color:var(--amber)}
+  .lvl-crit{color:var(--pink); font-weight:500}
+  .lvl-stat{color:var(--violet-bright)}
+  .cl-name{color:var(--violet-bright)}
+
+  /* ──────────── FOOTER ──────────── */
+  footer{
+    padding:3.5rem 2.5rem 2.5rem; border-top:1px solid var(--border);
+    background:var(--bg-deep); position:relative; z-index:2;
+  }
+  footer .container{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2rem}
+  footer .col h5{font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--text-mute); margin-bottom:.9rem}
+  footer .col p, footer .col li{color:var(--text-dim);font-size:.88rem;line-height:1.7}
+  footer ul{list-style:none}
+  footer .credit{margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--border);
+    font-family:var(--mono);font-size:.72rem;color:var(--text-mute);letter-spacing:.1em;
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem; width:100%}
+
+  @media (max-width:680px){
+    section.block{padding:3.5rem 1.3rem 4rem}
+    .hero{padding:3rem 1.3rem 3rem}
+    .arch{padding:1.2rem}
+    nav{padding:.6rem 1rem}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ NAV WITH TABS ═══════════════ -->
+<nav>
+  <div class="logo">
+    <span class="logo-mark"></span>
+    WatchDog<span>++</span>
+  </div>
+  <ul class="tabs" role="tablist">
+    <li><button class="tab-link active" data-tab="accueil"><span class="tab-num">00</span>Accueil</button></li>
+    <li><button class="tab-link" data-tab="architecture"><span class="tab-num">01</span>Architecture</button></li>
+    <li><button class="tab-link" data-tab="patients"><span class="tab-num">02</span>Patients</button></li>
+    <li><button class="tab-link" data-tab="concepts"><span class="tab-num">03</span>Concepts</button></li>
+    <li><button class="tab-link" data-tab="flux"><span class="tab-num">04</span>Flux</button></li>
+    <li><button class="tab-link" data-tab="commandes"><span class="tab-num">05</span>Commandes</button></li>
+    <li><button class="tab-link" data-tab="logs"><span class="tab-num">06</span>Logs</button></li>
+  </ul>
+  <span class="nav-status">Système actif</span>
+</nav>
+
+<main>
+
+<!-- ═══════════════ ONGLET 00 · ACCUEIL ═══════════════ -->
+<section class="tab-pane active" id="accueil">
+  <div class="hero">
+    <div class="ecg-track">
+      <svg viewBox="0 0 2400 240" preserveAspectRatio="none">
+        <path d="M 0,120 L 200,120 L 220,115 L 240,125 L 260,120 L 290,120
+                 L 300,90 L 308,150 L 316,40 L 324,200 L 332,80 L 340,120
+                 L 600,120 L 620,115 L 640,125 L 660,120 L 700,120
+                 L 710,90 L 718,150 L 726,40 L 734,200 L 742,80 L 750,120
+                 L 1000,120 L 1020,115 L 1040,125 L 1060,120 L 1100,120
+                 L 1110,90 L 1118,150 L 1126,40 L 1134,200 L 1142,80 L 1150,120
+                 L 1400,120 L 1420,115 L 1440,125 L 1460,120 L 1500,120
+                 L 1510,90 L 1518,150 L 1526,40 L 1534,200 L 1542,80 L 1550,120
+                 L 1800,120 L 1820,115 L 1840,125 L 1860,120 L 1900,120
+                 L 1910,90 L 1918,150 L 1926,40 L 1934,200 L 1942,80 L 1950,120
+                 L 2200,120 L 2220,115 L 2240,125 L 2260,120 L 2400,120" />
+      </svg>
+    </div>
+
+    <div class="hero-inner">
+      <span class="badge-pill">Système actif · 3 clients connectés</span>
+      <h1 class="title">WatchDog<em>++</em><br/>Health</h1>
+      <p class="tagline">
+        <strong>Surveillance distribuée de patients en temps réel</strong> — un système
+        qui simule la transmission de métriques cardiaques entre processus, signale
+        les anomalies critiques par signaux UNIX, et journalise chaque battement
+        depuis trois machines clientes vers un serveur central multi-thread.
+      </p>
+
+      <div class="hero-actions">
+        <button class="btn btn-primary" data-goto="architecture">
+          Explorer l'architecture <span class="arr">→</span>
+        </button>
+        <button class="btn btn-ghost" data-goto="patients">
+          Voir les patients en direct
+        </button>
+      </div>
+
+      <div class="hero-meta">
+        <div class="meta-card">
+          <span class="num" id="m-clients">3</span>
+          <span class="lbl">Postes clients</span>
+        </div>
+        <div class="meta-card">
+          <span class="num" id="m-patients">9</span>
+          <span class="lbl">Patients simulés</span>
+        </div>
+        <div class="meta-card">
+          <span class="num" id="m-msgs">0</span>
+          <span class="lbl">Messages traités</span>
+        </div>
+        <div class="meta-card">
+          <span class="num" id="m-alerts">0</span>
+          <span class="lbl">Alertes critiques</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ONGLET 01 · ARCHITECTURE ═══════════════ -->
+<section class="tab-pane block" id="architecture">
+  <div class="container">
+    <span class="eyebrow">01 · Architecture</span>
+    <h2 class="section-title">Un serveur central, <em>trois postes</em>, neuf patients.</h2>
+    <p class="section-lead">
+      Chaque ordinateur portable d'un coéquipier exécute un gestionnaire local qui
+      crée par <code style="font-family:var(--mono);color:var(--violet-bright)">fork()</code> trois processus patients indépendants.
+      Ces patients communiquent leurs battements via des <strong>tubes (pipes)</strong> à leur parent,
+      qui les transmet par <strong>socket TCP</strong> au serveur central. Le serveur démarre
+      un <strong>thread POSIX</strong> par client connecté et journalise tout dans un fichier
+      protégé par <strong>mutex</strong>.
+    </p>
+
+    <div class="arch">
+      <svg class="arch-svg" viewBox="0 0 1100 600">
+        <rect class="node node-server" x="380" y="40" width="340" height="120" rx="14"/>
+        <text class="lbl lbl-server" x="550" y="72" text-anchor="middle">SERVEUR CENTRAL</text>
+        <text x="550" y="92" text-anchor="middle">port 5555 · multi-thread</text>
+        <circle cx="430" cy="125" r="9" fill="#7c3aed" opacity=".7"/>
+        <circle cx="460" cy="125" r="9" fill="#a855f7" opacity=".7"/>
+        <circle cx="490" cy="125" r="9" fill="#c084fc" opacity=".7"/>
+        <circle cx="520" cy="125" r="9" fill="#e879f9" opacity=".7"/>
+        <text x="600" y="130" font-size="10">+ pthread · mutex · logs.txt</text>
+
+        <path class="link" d="M 430,160 Q 175,260 175,360"/>
+        <path class="link" d="M 550,160 Q 550,260 550,360"/>
+        <path class="link" d="M 670,160 Q 925,260 925,360"/>
+
+        <circle r="4" class="pulse pulse-1" style="offset-path:path('M 175,360 Q 175,260 430,160')"/>
+        <circle r="4" class="pulse pulse-2" style="offset-path:path('M 550,360 Q 550,260 550,160')"/>
+        <circle r="4" class="pulse pulse-3" style="offset-path:path('M 925,360 Q 925,260 670,160')"/>
+
+        <g>
+          <rect class="node" x="40" y="360" width="270" height="200" rx="14"/>
+          <text class="lbl" x="175" y="390" text-anchor="middle">CLIENT A</text>
+          <text x="175" y="410" text-anchor="middle">./client · fork × 3</text>
+          <circle cx="100" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="100" y="475" text-anchor="middle" font-size="10">P1</text>
+          <circle cx="175" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="175" y="475" text-anchor="middle" font-size="10">P2</text>
+          <circle cx="250" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="250" y="475" text-anchor="middle" font-size="10">P3</text>
+          <path class="pipe" d="M 100,448 Q 100,420 175,420"/>
+          <path class="pipe" d="M 175,448 L 175,420"/>
+          <path class="pipe" d="M 250,448 Q 250,420 175,420"/>
+          <text x="175" y="535" text-anchor="middle" font-size="9">3 pipes → parent</text>
+        </g>
+
+        <g>
+          <rect class="node" x="415" y="360" width="270" height="200" rx="14"/>
+          <text class="lbl" x="550" y="390" text-anchor="middle">CLIENT B</text>
+          <text x="550" y="410" text-anchor="middle">./client · fork × 3</text>
+          <circle cx="475" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="475" y="475" text-anchor="middle" font-size="10">P1</text>
+          <circle cx="550" cy="470" r="22" fill="#1f1735" stroke="#e879f9"/>
+          <text x="550" y="475" text-anchor="middle" font-size="10" fill="#f472b6">P2</text>
+          <circle cx="625" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="625" y="475" text-anchor="middle" font-size="10">P3</text>
+          <path class="pipe" d="M 475,448 Q 475,420 550,420"/>
+          <path class="pipe" d="M 550,448 L 550,420"/>
+          <path class="pipe" d="M 625,448 Q 625,420 550,420"/>
+          <text x="550" y="535" text-anchor="middle" font-size="9" fill="#f472b6">P2 · BPM=134 · CRITIQUE</text>
+        </g>
+
+        <g>
+          <rect class="node" x="790" y="360" width="270" height="200" rx="14"/>
+          <text class="lbl" x="925" y="390" text-anchor="middle">CLIENT C</text>
+          <text x="925" y="410" text-anchor="middle">./client · fork × 3</text>
+          <circle cx="850" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="850" y="475" text-anchor="middle" font-size="10">P1</text>
+          <circle cx="925" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="925" y="475" text-anchor="middle" font-size="10">P2</text>
+          <circle cx="1000" cy="470" r="22" fill="#1f1735" stroke="#a855f7"/>
+          <text x="1000" y="475" text-anchor="middle" font-size="10">P3</text>
+          <path class="pipe" d="M 850,448 Q 850,420 925,420"/>
+          <path class="pipe" d="M 925,448 L 925,420"/>
+          <path class="pipe" d="M 1000,448 Q 1000,420 925,420"/>
+          <text x="925" y="535" text-anchor="middle" font-size="9">3 pipes → parent</text>
+        </g>
+
+        <text x="220" y="270" font-size="10" fill="#67e8f9">socket TCP</text>
+        <text x="495" y="270" font-size="10" fill="#67e8f9">socket TCP</text>
+        <text x="870" y="270" font-size="10" fill="#67e8f9">socket TCP</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ONGLET 02 · PATIENTS ═══════════════ -->
+<section class="tab-pane block" id="patients">
+  <div class="container">
+    <span class="eyebrow">02 · Surveillance</span>
+    <h2 class="section-title">Battements <em>en direct</em>.</h2>
+    <p class="section-lead">
+      Chaque processus patient génère une fréquence cardiaque entre 50 et 159 BPM
+      toutes les 2 à 4 secondes. Au-dessus de <strong>120</strong> ou en-dessous
+      de <strong>50</strong>, le patient envoie immédiatement un <strong>SIGUSR1</strong>
+      au processus parent et le serveur archive l'événement comme alerte critique.
+    </p>
+    <div class="patient-grid" id="patient-grid"></div>
+  </div>
+</section>
+
+<!-- ═══════════════ ONGLET 03 · CONCEPTS ═══════════════ -->
+<section class="tab-pane block" id="concepts">
+  <div class="container">
+    <span class="eyebrow">03 · Concepts système</span>
+    <h2 class="section-title">Six primitives Linux, <em>un système cohérent</em>.</h2>
+    <p class="section-lead">
+      Le projet repose sur six mécanismes fondamentaux du noyau Linux. Chacun joue
+      un rôle précis dans la chaîne entre le battement simulé et l'inscription au journal.
+    </p>
+
+    <div class="concepts">
+      <div class="concept">
+        <div class="concept-icon">⑂</div>
+        <h3>fork()</h3>
+        <p>Le gestionnaire client clone son propre processus pour créer un patient autonome. Chaque appel à <code class="inline">fork()</code> retourne deux fois — zéro chez l'enfant, le PID chez le parent.</p>
+        <div class="snippet"><span class="kw">pid_t</span> pid = <span class="fn">fork</span>();
+<span class="kw">if</span> (pid == <span class="nm">0</span>) <span class="cm">/* enfant : patient */</span>
+<span class="kw">else</span>          <span class="cm">/* parent : gestionnaire */</span></div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-icon">│</div>
+        <h3>pipe()</h3>
+        <p>Un canal unidirectionnel entre patient et parent. Le patient écrit ses BPM, le parent lit. Trois patients = trois pipes lus en parallèle via <code class="inline">select()</code>.</p>
+        <div class="snippet"><span class="kw">int</span> fds[<span class="nm">2</span>];
+<span class="fn">pipe</span>(fds);  <span class="cm">// fds[0]=lecture · fds[1]=écriture</span>
+<span class="fn">write</span>(fds[<span class="nm">1</span>], &amp;msg, <span class="kw">sizeof</span>(msg));</div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-icon">⇄</div>
+        <h3>pthread</h3>
+        <p>Le serveur lance un thread POSIX pour chaque client connecté. Tous partagent la mémoire, ce qui rend la synchronisation indispensable pour les ressources communes.</p>
+        <div class="snippet"><span class="kw">pthread_t</span> tid;
+<span class="fn">pthread_create</span>(&amp;tid, <span class="nm">NULL</span>, client_handler, sock);
+<span class="fn">pthread_detach</span>(tid);</div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-icon">⚿</div>
+        <h3>pthread_mutex</h3>
+        <p>Garantit qu'un seul thread écrit dans <code class="inline">logs.txt</code> à la fois. Sans mutex, les lignes des trois clients s'entrelaceraient et le journal serait illisible.</p>
+        <div class="snippet"><span class="fn">pthread_mutex_lock</span>(&amp;log_mutex);
+<span class="fn">fputs</span>(line, log_file);
+<span class="fn">fflush</span>(log_file);
+<span class="fn">pthread_mutex_unlock</span>(&amp;log_mutex);</div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-icon">⊶</div>
+        <h3>sockets TCP</h3>
+        <p>Le pont entre les ordinateurs. Le serveur écoute sur le port 5555, accepte les connexions des trois clients et reçoit la structure <code class="inline">bpm_msg_t</code> en binaire.</p>
+        <div class="snippet">sock = <span class="fn">socket</span>(AF_INET, SOCK_STREAM, <span class="nm">0</span>);
+<span class="fn">bind</span>(sock, ...);  <span class="fn">listen</span>(sock, <span class="nm">16</span>);
+csock = <span class="fn">accept</span>(sock, ...);</div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-icon">⚡</div>
+        <h3>SIGUSR1</h3>
+        <p>Signal défini par l'utilisateur. Le patient s'en sert pour interrompre instantanément le parent dès qu'une valeur critique est détectée — plus rapide qu'attendre le prochain cycle.</p>
+        <div class="snippet"><span class="kw">if</span> (msg.bpm &gt; <span class="nm">120</span>)
+    <span class="fn">kill</span>(parent_pid, SIGUSR1);
+<span class="cm">// le parent lève critical_flag</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ONGLET 04 · FLUX ═══════════════ -->
+<section class="tab-pane block" id="flux">
+  <div class="container">
+    <span class="eyebrow">04 · Le flux complet</span>
+    <h2 class="section-title">Du battement <em>à la ligne de log</em>.</h2>
+    <p class="section-lead">
+      Voici le voyage d'un battement cardiaque, depuis sa génération aléatoire
+      jusqu'à son inscription dans le fichier journal — sept étapes, trois machines.
+    </p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num">ÉTAPE 01</div>
+        <h4>Génération</h4>
+        <p>Le processus patient calcule un BPM aléatoire entre 50 et 159 et remplit la structure <code style="font-family:var(--mono);color:var(--violet-bright);font-size:.85em">bpm_msg_t</code>.</p>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">ÉTAPE 02</div>
+        <h4>Écriture sur le pipe</h4>
+        <p>Le patient écrit la struct sur l'extrémité d'écriture du pipe. Le parent, en attente sur <code style="font-family:var(--mono);color:var(--violet-bright);font-size:.85em">select()</code>, est réveillé.</p>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">ÉTAPE 03</div>
+        <h4>Détection critique</h4>
+        <p>Si BPM &gt; 120, le patient envoie <code style="font-family:var(--mono);color:var(--violet-bright);font-size:.85em">SIGUSR1</code> au parent qui affiche un avertissement immédiat.</p>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">ÉTAPE 04</div>
+        <h4>Lecture parent</h4>
+        <p>Le parent lit la struct du pipe, ajoute son propre nom de client, et la sérialise pour le réseau.</p>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">ÉTAPE 05</div>
+        <h4>Envoi par socket</h4>
+        <p>La struct traverse le réseau Wi-Fi local en TCP vers le port 5555 du serveur, en moins d'une milliseconde.</p>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">ÉTAPE 06</div>
+        <h4>Thread serveur</h4>
+        <p>Le thread dédié au client reçoit la struct, formate la ligne avec horodatage, et tente d'écrire dans le journal.</p>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">ÉTAPE 07</div>
+        <h4>Mutex + écriture</h4>
+        <p>Le thread acquiert le mutex, écrit la ligne dans <code style="font-family:var(--mono);color:var(--violet-bright);font-size:.85em">logs.txt</code>, libère le mutex. Compteurs mis à jour.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ONGLET 05 · COMMANDES ═══════════════ -->
+<section class="tab-pane block" id="commandes">
+  <div class="container">
+    <span class="eyebrow">05 · Lignes de commande</span>
+    <h2 class="section-title">Compiler, lancer, <em>inspecter</em>.</h2>
+    <p class="section-lead">
+      L'ensemble du système se manipule depuis le terminal — installation, exécution,
+      diagnostic, arrêt. Chaque commande ci-dessous remplit un rôle précis.
+    </p>
+
+    <div class="cmd-section">
+      <div class="cmd-block">
+        <div class="cmd-head">
+          <span><span class="dots"><span></span><span></span><span></span></span> &nbsp; Installation · tous les postes</span>
+          <button class="cmd-copy" data-copy="sudo apt update
+sudo apt install -y build-essential gcc make net-tools iproute2
+gcc --version">Copier</button>
+        </div>
+<div class="cmd-body"><span class="prompt">$</span> <span class="com">sudo</span> apt update
+<span class="prompt">$</span> <span class="com">sudo</span> apt install -y build-essential gcc make net-tools iproute2
+<span class="prompt">$</span> gcc --version
+<span class="out">gcc (Ubuntu 11.4.0) 11.4.0</span></div>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head">
+          <span><span class="dots"><span></span><span></span><span></span></span> &nbsp; Compilation · tous les postes</span>
+          <button class="cmd-copy" data-copy="cd ~/watchdog
+make">Copier</button>
+        </div>
+<div class="cmd-body"><span class="prompt">$</span> <span class="com">cd</span> ~/watchdog
+<span class="prompt">$</span> make
+<span class="out">gcc -Wall -Wextra -O2 -pthread server.c -o server
+gcc -Wall -Wextra -O2 -pthread client.c -o client</span></div>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head">
+          <span><span class="dots"><span></span><span></span><span></span></span> &nbsp; Configuration réseau · poste serveur</span>
+          <button class="cmd-copy" data-copy="hostname -I
+sudo ufw allow 5555/tcp">Copier</button>
+        </div>
+<div class="cmd-body"><span class="prompt">serveur$</span> hostname -I
+<span class="out">192.168.1.42</span>      <span class="com"># ← cette IP est partagée avec les coéquipiers</span>
+<span class="prompt">serveur$</span> <span class="com">sudo</span> ufw allow 5555/tcp
+<span class="out">Rule added</span></div>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head">
+          <span><span class="dots"><span></span><span></span><span></span></span> &nbsp; Lancement · poste serveur</span>
+          <button class="cmd-copy" data-copy="./server 5555
+tail -f logs.txt">Copier</button>
+        </div>
+<div class="cmd-body"><span class="prompt">serveur$</span> ./server 5555
+<span class="out">[SERVER] === WatchDog++ démarré sur le port 5555 ===
+[SERVER] En attente de connexions clientes...</span>
+
+<span class="com"># Dans un second terminal :</span>
+<span class="prompt">serveur$</span> tail -f logs.txt</div>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head">
+          <span><span class="dots"><span></span><span></span><span></span></span> &nbsp; Lancement · chaque poste client</span>
+          <button class="cmd-copy" data-copy="./client 192.168.1.42 5555 clientA 3">Copier</button>
+        </div>
+<div class="cmd-body"><span class="prompt">clientA$</span> ./client <span class="var">192.168.1.42</span> 5555 <span class="var">clientA</span> 3
+<span class="out">[clientA] Connecté au serveur 192.168.1.42:5555 (PID=8201)
+[clientA] Création de 3 processus patients...
+[clientA]   Patient 1  PID=8202
+[clientA]   Patient 2  PID=8203
+[clientA]   Patient 3  PID=8204
+[clientA] Diffusion des BPM → serveur. Ctrl+C pour arrêter.</span>
+
+<span class="com"># Coéquipier 2 :</span>
+<span class="prompt">clientB$</span> ./client 192.168.1.42 5555 <span class="var">clientB</span> 3
+<span class="com"># Coéquipier 3 :</span>
+<span class="prompt">clientC$</span> ./client 192.168.1.42 5555 <span class="var">clientC</span> 3</div>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head">
+          <span><span class="dots"><span></span><span></span><span></span></span> &nbsp; Inspection · /proc et ps</span>
+          <button class="cmd-copy" data-copy="ps -eLf | grep server
+cat /proc/$(pgrep -x server)/status | grep Threads
+ls -l /proc/$(pgrep -x server)/fd/
+pstree -p $(pgrep -x client)">Copier</button>
+        </div>
+<div class="cmd-body"><span class="prompt">$</span> ps -eLf | grep server         <span class="com"># tous les threads du serveur</span>
+<span class="prompt">$</span> <span class="com">cat</span> /proc/$(pgrep -x server)/status | grep Threads
+<span class="out">Threads:    5</span>                    <span class="com"># 1 main + 1 stats + 3 clients</span>
+<span class="prompt">$</span> ls -l /proc/$(pgrep -x server)/fd/   <span class="com"># sockets + logs.txt visibles</span>
+<span class="prompt">$</span> pstree -p $(pgrep -x client)         <span class="com"># parent + 3 patients fork()</span></div>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head">
+          <span><span class="dots"><span></span><span></span><span></span></span> &nbsp; Arrêt propre</span>
+          <button class="cmd-copy" data-copy="kill -15 $(pgrep -x client)
+kill -15 $(pgrep -x server)">Copier</button>
+        </div>
+<div class="cmd-body"><span class="com"># Sur chaque client d'abord :</span>
+<span class="prompt">client$</span> kill -15 $(pgrep -x client)
+<span class="com"># Puis sur le serveur :</span>
+<span class="prompt">serveur$</span> kill -15 $(pgrep -x server)
+<span class="out">[SERVER] === WatchDog++ arrêté ===</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ONGLET 06 · LOGS ═══════════════ -->
+<section class="tab-pane block" id="logs">
+  <div class="container">
+    <span class="eyebrow">06 · Journal en temps réel</span>
+    <h2 class="section-title">Le fichier <em>logs.txt</em>, en direct.</h2>
+    <p class="section-lead">
+      Simulation du flux que verrait un opérateur lançant <code style="font-family:var(--mono);color:var(--violet-bright)">tail -f logs.txt</code>
+      sur le poste serveur — chaque ligne est protégée par mutex, horodatée, et identifie
+      à la fois le client source et l'état médical.
+    </p>
+
+    <div class="terminal">
+      <div class="term-head">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <span class="term-title">serveur ~ tail -f logs.txt</span>
+        <span class="term-live">EN DIRECT</span>
+      </div>
+      <div class="term-body" id="term-body"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer>
+  <div class="container">
+    <div class="col">
+      <h5>Le projet</h5>
+      <p>WatchDog++ Health<br/>Programmation système · Linux · C<br/>Architecture distribuée 1+3</p>
+    </div>
+    <div class="col">
+      <h5>Concepts couverts</h5>
+      <ul>
+        <li>fork() · pipe() · select()</li>
+        <li>pthread · pthread_mutex</li>
+        <li>sockets TCP · SIGUSR1 / SIGTERM</li>
+        <li>/proc · waitpid · gestion fichiers</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h5>Démonstration</h5>
+      <ul>
+        <li>1 serveur + 3 clients · même réseau</li>
+        <li>9 patients simulés en parallèle</li>
+        <li>Journal centralisé synchronisé</li>
+      </ul>
+    </div>
+    <div class="credit">
+      <span>WatchDog++ Health · 2026</span>
+      <span>Build · gcc -pthread · Linux 5.x</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ═══════════════ TAB SWITCHING ═══════════════ */
+const tabs  = document.querySelectorAll('.tab-link');
+const panes = document.querySelectorAll('.tab-pane');
+
+function activateTab(name, push=true){
+  tabs.forEach(t  => t.classList.toggle('active', t.dataset.tab === name));
+  panes.forEach(p => p.classList.toggle('active', p.id === name));
+  if(push) history.replaceState(null, '', '#' + name);
+  window.scrollTo({top:0, behavior:'instant'});
+}
+tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
+
+document.querySelectorAll('[data-goto]').forEach(b => {
+  b.addEventListener('click', () => activateTab(b.dataset.goto));
+});
+
+const initialHash = location.hash.replace('#','');
+if(initialHash && document.getElementById(initialHash)){
+  activateTab(initialHash, false);
+}
+
+document.addEventListener('keydown', e => {
+  if(e.target.matches('input,textarea')) return;
+  const order = Array.from(tabs).map(t=>t.dataset.tab);
+  const cur = order.indexOf(document.querySelector('.tab-link.active').dataset.tab);
+  if(e.key === 'ArrowRight' && cur < order.length-1) activateTab(order[cur+1]);
+  if(e.key === 'ArrowLeft'  && cur > 0)              activateTab(order[cur-1]);
+});
+
+/* ═══════════════ PATIENT CARDS LIVE ═══════════════ */
+const PATIENTS = [
+  {id:'A1', client:'clientA', pid:8202},
+  {id:'A2', client:'clientA', pid:8203},
+  {id:'A3', client:'clientA', pid:8204},
+  {id:'B1', client:'clientB', pid:9105},
+  {id:'B2', client:'clientB', pid:9106},
+  {id:'C1', client:'clientC', pid:7820},
+];
+const grid = document.getElementById('patient-grid');
+const state = PATIENTS.map(p => ({...p, bpm: 70+Math.floor(Math.random()*20), crit:false, history:[]}));
+
+function buildMiniEcg(history){
+  let pts = [];
+  history.forEach((v,i) => { pts.push(`${i*10},${24 - (v-70)*0.3}`); });
+  return pts.join(' L ');
+}
+
+function render(){
+  grid.innerHTML = '';
+  state.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'patient-card' + (p.crit?' crit':'');
+    const hist = p.history.length ? p.history : [70,72,68,75,70,73];
+    const path = `M ${buildMiniEcg(hist)}`;
+    card.innerHTML = `
+      <div class="pc-head">
+        <span class="pc-id">PATIENT ${p.id} · PID ${p.pid}</span>
+        <span class="pc-status ${p.crit?'status-crit':'status-ok'}">${p.crit?'Critique':'Stable'}</span>
+      </div>
+      <div class="pc-bpm">${p.bpm}<span class="pc-bpm-unit">bpm</span></div>
+      <div class="pc-mini-ecg">
+        <svg viewBox="0 0 200 48" preserveAspectRatio="none"><path d="${path}"/></svg>
+      </div>
+      <div class="pc-meta">
+        <span>${p.client} · pipe fd</span>
+        <span>${new Date().toLocaleTimeString('fr-FR')}</span>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+render();
+
+let totalMsgs = 0, totalAlerts = 0;
+const mMsgs   = document.getElementById('m-msgs');
+const mAlerts = document.getElementById('m-alerts');
+
+function tickPatients(){
+  state.forEach(p => {
+    const spike = Math.random() < .12;
+    const drop  = Math.random() < .04;
+    let newBpm;
+    if(spike)      newBpm = 121 + Math.floor(Math.random()*30);
+    else if(drop)  newBpm = 35 + Math.floor(Math.random()*14);
+    else           newBpm = Math.max(55, Math.min(115, p.bpm + Math.floor(Math.random()*15-7)));
+    p.bpm = newBpm;
+    p.crit = (newBpm > 120 || newBpm < 50);
+    p.history.push(newBpm);
+    if(p.history.length > 20) p.history.shift();
+    totalMsgs++;
+    if(p.crit) totalAlerts++;
+  });
+  mMsgs.textContent   = totalMsgs;
+  mAlerts.textContent = totalAlerts;
+  render();
+}
+setInterval(tickPatients, 2200);
+
+/* ═══════════════ LIVE TERMINAL ═══════════════ */
+const term = document.getElementById('term-body');
+const clientNames = ['clientA','clientB','clientC'];
+
+function ts(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function append(html){
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = html;
+  term.appendChild(div);
+  term.scrollTop = term.scrollHeight;
+  while(term.children.length > 80) term.removeChild(term.firstChild);
+}
+
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> === WatchDog++ démarré sur le port 5555  PID=12345 ===`),300);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> En attente de connexions clientes...`),900);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Connexion entrante depuis 192.168.1.51:42446`),1700);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Client '<span class="cl-name">clientA</span>' connecté  (thread=139851657635520)`),2100);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Connexion entrante depuis 192.168.1.52:51220`),2700);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Client '<span class="cl-name">clientB</span>' connecté  (thread=139851649242816)`),3000);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Connexion entrante depuis 192.168.1.53:60018`),3500);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Client '<span class="cl-name">clientC</span>' connecté  (thread=139851640850112)`),3800);
+
+let logCount = 0;
+function streamLog(){
+  const cl = clientNames[Math.floor(Math.random()*3)];
+  const pid = 1 + Math.floor(Math.random()*3);
+  const bpm = Math.random() < .15 ? 120+Math.floor(Math.random()*30) :
+              Math.random() < .05 ? 35+Math.floor(Math.random()*15) :
+              60+Math.floor(Math.random()*55);
+  const crit = bpm > 120 || bpm < 50;
+  if(crit){
+    append(`<span class="ts">[${ts()}]</span> <span class="cl-name">[${cl}]</span> Patient ${pid}  BPM=${bpm}  <span class="lvl-crit">*** CRITIQUE ***</span>`);
+  } else {
+    append(`<span class="ts">[${ts()}]</span> <span class="cl-name">[${cl}]</span> Patient ${pid}  BPM=${bpm}  <span class="lvl-info">OK</span>`);
+  }
+  logCount++;
+  if(logCount % 8 === 0){
+    setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-stat">[STATS]</span> active_clients=3  messages=${totalMsgs}  alerts=${totalAlerts}`), 200);
+  }
+}
+setTimeout(()=> setInterval(streamLog, 1100), 4500);
+
+/* ═══════════════ COPY BUTTONS ═══════════════ */
+document.querySelectorAll('.cmd-copy').forEach(btn => {
+  btn.addEventListener('click', () => {
+    navigator.clipboard.writeText(btn.dataset.copy).then(() => {
+      btn.classList.add('copied');
+      const old = btn.textContent;
+      btn.textContent = '✓ Copié';
+      setTimeout(() => { btn.classList.remove('copied'); btn.textContent = old; }, 1400);
+    });
+  });
+});
+</script>
+</body>
+</html>
