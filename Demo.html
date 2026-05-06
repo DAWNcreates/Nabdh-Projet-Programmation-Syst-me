@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>WatchDog++ Health · Surveillance Patient Distribuée</title>
+<title>Nabdh Health · Surveillance Patient Distribuée</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,0..100;1,9..144,300..900,0..100&family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@300..700&display=swap" rel="stylesheet">
@@ -407,7 +407,7 @@
 <nav>
   <div class="logo">
     <span class="logo-mark"></span>
-    WatchDog<span>++</span>
+    Nabdh<span></span>
   </div>
   <ul class="tabs" role="tablist">
     <li><button class="tab-link active" data-tab="accueil"><span class="tab-num">00</span>Accueil</button></li>
@@ -444,7 +444,7 @@
 
     <div class="hero-inner">
       <span class="badge-pill">Système actif · 3 clients connectés</span>
-      <h1 class="title">WatchDog<em>++</em><br/>Health</h1>
+      <h1 class="title">Nabdh<br/>Health</h1>
       <p class="tagline">
         <strong>Surveillance distribuée de patients en temps réel</strong> — un système
         qui simule la transmission de métriques cardiaques entre processus, signale
@@ -760,12 +760,12 @@ sudo ufw allow 5555/tcp">Copier</button>
           <button class="cmd-copy" data-copy="./server 5555
 tail -f logs.txt">Copier</button>
         </div>
-<div class="cmd-body"><span class="prompt">serveur$</span> ./server 5555
-<span class="out">[SERVER] === WatchDog++ démarré sur le port 5555 ===
-[SERVER] En attente de connexions clientes...</span>
+      <div class="cmd-body"><span class="prompt">serveur$</span> ./server 5555
+      <span class="out">[SERVER] === Nabdh démarré sur le port 5555 ===
+      [SERVER] En attente de connexions clientes...</span>
 
-<span class="com"># Dans un second terminal :</span>
-<span class="prompt">serveur$</span> tail -f logs.txt</div>
+      <span class="com"># Dans un second terminal :</span>
+      <span class="prompt">serveur$</span> tail -f logs.txt</div>
       </div>
 
       <div class="cmd-block">
@@ -812,7 +812,7 @@ kill -15 $(pgrep -x server)">Copier</button>
 <span class="prompt">client$</span> kill -15 $(pgrep -x client)
 <span class="com"># Puis sur le serveur :</span>
 <span class="prompt">serveur$</span> kill -15 $(pgrep -x server)
-<span class="out">[SERVER] === WatchDog++ arrêté ===</span></div>
+      <span class="out">[SERVER] === Nabdh arrêté ===</span></div>
       </div>
     </div>
   </div>
@@ -847,7 +847,7 @@ kill -15 $(pgrep -x server)">Copier</button>
   <div class="container">
     <div class="col">
       <h5>Le projet</h5>
-      <p>WatchDog++ Health<br/>Programmation système · Linux · C<br/>Architecture distribuée 1+3</p>
+      <p>Nabdh Health<br/>Programmation système · Linux · C<br/>Architecture distribuée 1+3</p>
     </div>
     <div class="col">
       <h5>Concepts couverts</h5>
@@ -867,7 +867,7 @@ kill -15 $(pgrep -x server)">Copier</button>
       </ul>
     </div>
     <div class="credit">
-      <span>WatchDog++ Health · 2026</span>
+      <span>Nabdh Health · 2026</span>
       <span>Build · gcc -pthread · Linux 5.x</span>
     </div>
   </div>
@@ -987,8 +987,7 @@ function append(html){
   term.scrollTop = term.scrollHeight;
   while(term.children.length > 80) term.removeChild(term.firstChild);
 }
-
-setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> === WatchDog++ démarré sur le port 5555  PID=12345 ===`),300);
+setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> === Nabdh démarré sur le port 5555  PID=12345 ===`),300);
 setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> En attente de connexions clientes...`),900);
 setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Connexion entrante depuis 192.168.1.51:42446`),1700);
 setTimeout(()=>append(`<span class="ts">[${ts()}]</span> <span class="lvl-info">[SERVER]</span> Client '<span class="cl-name">clientA</span>' connecté  (thread=139851657635520)`),2100);

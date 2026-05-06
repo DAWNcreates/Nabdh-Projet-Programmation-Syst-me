@@ -1,4 +1,4 @@
-# WatchDog++ Health
+# Nabdh Health
 ### Distributed real-time patient monitoring — Programmation Système project
 
 A distributed simulation where each patient is an independent **process** sending heart-rate metrics through **pipes** to a local manager, which forwards them over **TCP sockets** to a central **multi-threaded server**. The server aggregates everything into **mutex-protected logs**, with **SIGUSR1** signals raised on critical readings.
@@ -438,19 +438,4 @@ kill -15 $(pgrep -x server)            # then server
 
 ---
 
-## Demo script (5 minutes for the prof)
-
-1. **Architecture explanation** (30 s) — show the diagram above on screen.
-2. **Server up** (15 s) — Terminal 1: `./server 5555`. Terminal 2: `tail -f logs.txt`. Terminal 3: `watch ... ps -eLf`.
-3. **One client connects** (30 s) — roommate A runs `./client ... clientA 3`. Show:
-   - Server log gets `Client 'clientA' connected (thread=...)`.
-   - Thread count in Terminal 3 jumps.
-   - On client laptop: `pstree -p $(pgrep -x client)` to show fork tree.
-4. **Two more clients connect** (30 s) — roommates B and C launch theirs. Thread count climbs again.
-5. **Live data** (1 min) — point at the `logs.txt` tail showing interleaved messages from all three clients with timestamps and `*** CRITICAL ***` alerts.
-6. **`/proc` inspection** (1 min) — `cat /proc/$(pgrep server)/status | grep Threads`, `ls /proc/$(pgrep server)/fd/` to show open sockets + log file.
-7. **Stats** (30 s) — wait for the next `[STATS]` line in `logs.txt` to show the mutex-protected counters.
-8. **Critical alert demo** (30 s) — increase patients on one client to surface alerts faster.
-9. **Clean shutdown** (30 s) — Ctrl+C clients, Ctrl+C server, show final `=== stopped ===` line.
-
-Good luck! 🩺
+Enicarthage 🩺
