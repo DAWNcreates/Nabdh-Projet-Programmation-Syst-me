@@ -85,7 +85,7 @@ A distributed simulation where each patient is an independent **process** sendin
 ## 3. Project files
 
 ```
-watchdog/
+nabdh/
 ├── common.h        # shared message struct + constants
 ├── server.c        # central server: sockets + threads + mutex + logs
 ├── client.c        # local manager: fork + pipe + signals + socket
@@ -115,29 +115,29 @@ Linux is assumed (Ubuntu/Debian, or WSL2 on Windows).
 
 Pick one method:
 
-**Option A — USB stick:** copy the `watchdog/` folder.
+**Option A — USB stick:** copy the `nabdh/` folder.
 
 **Option B — git (recommended):**
 
 ```bash
 # On the server laptop, after creating the four files locally:
-cd ~/watchdog
+cd ~/nabdh
 git init && git add . && git commit -m "init"
 # Then push to GitHub and clone on the other three laptops:
-cd ~ && git clone https://github.com/<your-user>/watchdog.git
+cd ~ && git clone https://github.com/<your-user>/nabdh.git
 ```
 
 **Option C — `scp`:**
 
 ```bash
 # from server laptop to a roommate's laptop
-scp -r ~/watchdog roommate@192.168.1.50:~/
+scp -r ~/nabdh roommate@192.168.1.50:~/
 ```
 
 When you're done, every laptop should have:
 
 ```bash
-ls ~/watchdog
+ls ~/nabdh
 # common.h  client.c  server.c  Makefile
 ```
 
@@ -146,7 +146,7 @@ ls ~/watchdog
 ## Step 3 — Compile (every laptop)
 
 ```bash
-cd ~/watchdog
+cd ~/nabdh
 make
 ```
 
@@ -204,14 +204,14 @@ Three replies → you're good.
 ### Terminal 1 — the server itself
 
 ```bash
-cd ~/watchdog
+cd ~/nabdh
 ./server 5555
 ```
 
 You'll see:
 
 ```
-[2026-05-04 14:32:01] [SERVER] === WatchDog++ started on port 5555  PID=12345 ===
+[2026-05-04 14:32:01] [SERVER] === Nabdh++ started on port 5555  PID=12345 ===
 [SERVER] Waiting for client connections...
 [SERVER] Inspect threads via: ps -eLf | grep server
 [SERVER] Inspect FDs    via: ls -l /proc/12345/fd/
@@ -220,7 +220,7 @@ You'll see:
 ### Terminal 2 — live log file (for the demo)
 
 ```bash
-cd ~/watchdog
+cd ~/nabdh
 tail -f logs.txt
 ```
 
@@ -245,21 +245,21 @@ Each roommate runs **one** of these on their own laptop:
 **Roommate 1 (laptop A):**
 
 ```bash
-cd ~/watchdog
+cd ~/nabdh
 ./client 192.168.1.42 5555 clientA 3
 ```
 
 **Roommate 2 (laptop B):**
 
 ```bash
-cd ~/watchdog
+cd ~/nabdh
 ./client 192.168.1.42 5555 clientB 3
 ```
 
 **Roommate 3 (laptop C):**
 
 ```bash
-cd ~/watchdog
+cd ~/nabdh
 ./client 192.168.1.42 5555 clientC 3
 ```
 
@@ -387,7 +387,7 @@ kill -15 $(pgrep -x server)
 
 Or **Ctrl+C** in Terminal 1.
 
-The server writes a final `=== WatchDog++ stopped ===` line to `logs.txt` and exits cleanly.
+The server writes a final `=== Nabdh++ stopped ===` line to `logs.txt` and exits cleanly.
 
 ### 9.3 Nuclear option (if anything hangs)
 
@@ -417,7 +417,7 @@ pkill -9 server    # on server laptop
 ```bash
 # ───── SERVER LAPTOP ─────
 sudo apt install -y build-essential
-cd ~/watchdog && make
+cd ~/nabdh && make
 sudo ufw allow 5555/tcp
 hostname -I                            # share this IP with roommates
 ./server 5555                          # Terminal 1
@@ -426,7 +426,7 @@ watch -n 1 'ps -eLf | grep "[s]erver"' # Terminal 3 (optional, very visual)
 
 # ───── EACH CLIENT LAPTOP ─────
 sudo apt install -y build-essential
-cd ~/watchdog && make
+cd ~/nabdh && make
 ping -c 3 <SERVER_IP>
 ./client <SERVER_IP> 5555 <clientName> 3
 #   clientName must be unique: clientA / clientB / clientC
